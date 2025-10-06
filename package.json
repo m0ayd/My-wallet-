@@ -1,0 +1,33 @@
+{
+  "name": "mahfazati-wallet-app",
+  "version": "1.0.0",
+  "description": "محفظتي - تطبيق إدارة المالية الشخصية",
+  "main": "index.html",
+  "scripts": {
+    "start": "open index.html",
+    "build": "zip -r mahfazati-v$npm_package_version.zip . -x '*.git*' -x 'node_modules/*' -x '*.DS_Store'",
+    "release": "npm version patch && git push && git push --tags"
+  },
+  "keywords": [
+    "wallet",
+    "finance",
+    "budget",
+    "expense-tracker",
+    "arabic",
+    "محفظة",
+    "مالية",
+    "ميزانية"
+  ],
+  "author": "m0ayd",
+  "license": "MIT",
+  "repository": {
+    "type": "git",
+    "url": "https://github.com/m0ayd/My-wallet-.git"
+  },
+  "bugs": {
+    "url": "https://github.com/m0ayd/My-wallet-/issues"
+  },
+  "homepage": "https://github.com/m0ayd/My-wallet-#readme",
+  "dependencies": {},
+  "devDependencies": {}
+}

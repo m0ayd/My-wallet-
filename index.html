@@ -1,0 +1,319 @@
+<!DOCTYPE html>
+<html lang="ar" dir="rtl">
+<head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <title>محفظتي | My Wallet</title>
+    <!-- Google Fonts -->
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=Tajawal:wght@400;500;700&display=swap" rel="stylesheet">
+    
+    <link rel="stylesheet" href="css/style.css" />
+    
+    <!-- Chart.js CDN -->
+    <script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
+    <!-- PDF Export Libraries (jsPDF & AutoTable plugin) -->
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/jspdf/2.5.1/jspdf.umd.min.js"></script>
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/jspdf-autotable/3.5.31/jspdf.plugin.autotable.min.js"></script>
+</head>
+<body>
+    <div class="app-container">
+        <!-- Header -->
+        <header class="app-header">
+            <div class="header-left">
+                <h1>محفظتي</h1>
+            </div>
+            <div class="header-actions">
+                <button id="settingsBtn" class="icon-btn" title="الإعدادات" aria-label="Settings">⚙️</button>
+                <button id="addTransactionBtn" class="primary">+ إضافة معاملة</button>
+                <button id="addDebtBtn">+ إضافة دين</button>
+            </div>
+        </header>
+
+        <main>
+            <!-- Balance Hero Section -->
+            <section class="balance-hero">
+                <div class="balance-chart-container">
+                    <canvas id="mainBalanceChart"></canvas>
+                    <div class="balance-center-text">
+                        <small>صافي الرصيد</small>
+                        <h2 id="netBalance">0.00</h2>
+                    </div>
+                </div>
+            </section>
+
+            <!-- Allocation Cards -->
+            <section class="summary-cards allocation-cards">
+                <div class="card">
+                    <h3>شخصي</h3>
+                    <p class="amount" id="personalAlloc">0.00</p>
+                </div>
+                <div class="card">
+                    <h3>المصروفات المخصصة</h3>
+                    <p class="amount" id="expensesAlloc">0.00</p>
+                </div>
+                <div class="card">
+                    <h3>استثمارات</h3>
+                    <p class="amount" id="investmentsAlloc">0.00</p>
+                </div>
+                 <div class="card">
+                    <h3>الديون المستحقة</h3>
+                    <p class="amount" id="totalDebts">0.00</p>
+                </div>
+            </section>
+
+            <!-- Tabs -->
+            <nav class="tabs">
+                <button class="tab active" data-tab="transactions">المعاملات</button>
+                <button class="tab" data-tab="debts">الديون</button>
+                <button class="tab" data-tab="reports">التقارير</button>
+            </nav>
+
+            <!-- Tab Contents -->
+            <div class="tab-content-wrapper">
+                <section id="transactions" class="tab-content active">
+                    <div class="filter-controls">
+                        <input type="text" id="transactionSearch" placeholder="ابحث بالوصف...">
+                        <button id="clearTransactionFilter" class="hidden">عرض الكل</button>
+                    </div>
+                    <div id="transactionsContainer">
+                        <p>لا توجد معاملات.</p>
+                    </div>
+                </section>
+                <section id="debts" class="tab-content">
+                    <div id="debtsContainer"><p>لا توجد ديون.</p></div>
+                </section>
+                <section id="reports" class="tab-content">
+                    <div class="reports-filter">
+                        <label>من: <input type="date" id="reportFrom"></label>
+                        <label>إلى: <input type="date" id="reportTo"></label>
+                        <button id="applyReportFilter">تطبيق</button>
+                        <button id="exportPdfBtn" class="primary">📄 تصدير PDF</button>
+                    </div>
+                    <div id="chartsContainer">
+                        <div class="chart-card">
+                            <h4>تطور الرصيد</h4>
+                            <canvas id="balanceChart"></canvas>
+                        </div>
+                        <div class="chart-card">
+                            <div class="chart-header">
+                                <h4>الدخل مقابل المصروفات</h4>
+                                <div class="time-filter">
+                                    <button class="time-btn active" data-days="1">اليوم</button>
+                                    <button class="time-btn" data-days="7">7 أيام</button>
+                                    <button class="time-btn" data-days="30">30 يوم</button>
+                                    <button class="time-btn" data-days="all">الكل</button>
+                                </div>
+                            </div>
+                            <canvas id="incomeVsExpenseChart"></canvas>
+                        </div>
+                    </div>
+                </section>
+            </div>
+        </main>
+    </div>
+
+    <!-- Modals -->
+    <!-- Add Transaction Modal -->
+    <div id="transactionModal" class="modal hidden">
+        <div class="modal-content">
+            <span class="close" data-close="transactionModal">&times;</span>
+            <h2>إضافة معاملة</h2>
+            <form id="transactionForm">
+                <div class="field">
+                    <label>نوع المعاملة:</label>
+                    <div class="bubble-selector" data-name="type">
+                        <button type="button" class="bubble active" data-value="income">دخل</button>
+                        <button type="button" class="bubble" data-value="expense">مصروف</button>
+                    </div>
+                </div>
+                <div class="field">
+                    <label>المبلغ:</label>
+                    <input type="number" name="amount" required min="0" step="0.01">
+                </div>
+                <div class="field" id="categoryField">
+                    <label>الفئة:</label>
+                    <div class="bubble-selector" data-name="category">
+                         <button type="button" class="bubble active" data-value="food">طعام</button>
+                         <button type="button" class="bubble" data-value="transport">مواصلات</button>
+                         <button type="button" class="bubble" data-value="housing">سكن</button>
+                         <button type="button" class="bubble" data-value="health">صحة</button>
+                         <button type="button" class="bubble" data-value="entertainment">ترفيه</button>
+                         <button type="button" class="bubble" data-value="other">أخرى</button>
+                    </div>
+                </div>
+                <div class="field" id="expenseTypeField" style="display:none;">
+                    <label>نوع المصروف:</label>
+                    <div class="bubble-selector" data-name="expenseType">
+                         <button type="button" class="bubble active" data-value="personal">شخصي</button>
+                         <button type="button" class="bubble" data-value="expenses">مصروفات مخصصة</button>
+                         <button type="button" class="bubble" data-value="investment">استثمار</button>
+                    </div>
+                </div>
+                <div class="field">
+                    <label>ملاحظات:</label>
+                    <textarea name="notes" rows="3"></textarea>
+                </div>
+                <div class="modal-actions">
+                    <button type="submit" class="primary">حفظ</button>
+                    <button type="button" data-close="transactionModal">إلغاء</button>
+                </div>
+            </form>
+        </div>
+    </div>
+
+    <!-- Add Debt Modal (Structure similar to Transaction Modal) -->
+    <div id="debtModal" class="modal hidden">
+         <div class="modal-content">
+            <span class="close" data-close="debtModal">&times;</span>
+            <h2>إضافة دين</h2>
+            <form id="debtForm">
+                <div class="field">
+                    <label>المبلغ:</label>
+                    <input type="number" name="amount" required min="0" step="0.01" />
+                </div>
+                <div class="field">
+                    <label>اسم الدائن/المدين:</label>
+                    <input type="text" name="debtorName" required />
+                </div>
+                <div class="field">
+                    <label>تاريخ الاستحقاق:</label>
+                    <input type="date" name="dueDate" required />
+                </div>
+                <div class="field">
+                    <label><input type="checkbox" name="activateReminder" checked> تفعيل التذكير</label>
+                </div>
+                <div class="modal-actions">
+                    <button type="submit" class="primary">حفظ</button>
+                    <button type="button" data-close="debtModal">إلغاء</button>
+                </div>
+            </form>
+        </div>
+    </div>
+    
+    <!-- Settings Modal -->
+    <div id="settingsModal" class="modal hidden">
+        <div class="modal-content">
+            <span class="close" data-close="settingsModal">&times;</span>
+            <h2>الإعدادات</h2>
+            <form id="settingsForm">
+                <div class="settings-grid">
+                    <fieldset class="settings-section">
+                        <legend>📊 تخصيص الدخل</legend>
+                        <div class="allocation-inputs">
+                            <div class="field">
+                                <label>👤 شخصي:</label>
+                                <div class="input-with-suffix">
+                                    <input type="number" name="personal" min="0" max="100" step="1" required />
+                                    <span class="suffix">%</span>
+                                </div>
+                            </div>
+                            <div class="field">
+                                <label>💳 مصروفات:</label>
+                                <div class="input-with-suffix">
+                                    <input type="number" name="expenses" min="0" max="100" step="1" required />
+                                    <span class="suffix">%</span>
+                                </div>
+                            </div>
+                            <div class="field">
+                                <label>📈 استثمارات:</label>
+                                <div class="input-with-suffix">
+                                    <input type="number" name="investments" min="0" max="100" step="1" required />
+                                    <span class="suffix">%</span>
+                                </div>
+                            </div>
+                        </div>
+                        <p id="allocationTotalError" class="error-message hidden">يجب أن يكون المجموع 100%</p>
+                        <p class="help-text">المجموع الحالي: <span id="allocationTotal">0</span>%</p>
+                    </fieldset>
+                    
+                    <fieldset class="settings-section">
+                        <legend>🌙 الوضع الليلي</legend>
+                        <div class="field">
+                            <label class="switch">
+                                <input type="checkbox" id="darkModeToggle" />
+                                <span class="slider round"></span>
+                            </label>
+                            <span class="switch-label">تفعيل الوضع الليلي</span>
+                        </div>
+                    </fieldset>
+                    
+                    <fieldset class="settings-section">
+                        <legend>🔄 التحديثات</legend>
+                        <div class="update-section">
+                            <div class="version-info">
+                                <p>الإصدار الحالي: <span id="currentVersion" class="version-badge">1.0.0</span></p>
+                                <p>آخر إصدار: <span id="latestVersion" class="version-badge">جاري التحقق...</span></p>
+                            </div>
+                            <div class="update-status" id="updateStatus"></div>
+                            <div class="update-actions">
+                                <button type="button" id="checkUpdateBtn" class="btn btn-primary">
+                                    <i class="fas fa-sync-alt"></i> التحقق من التحديثات
+                                </button>
+                                <button type="button" id="downloadUpdateBtn" class="btn btn-success" style="display: none;">
+                                    <i class="fas fa-download"></i> تحميل التحديث
+                                </button>
+                            </div>
+                            <div class="update-settings">
+                                <label class="checkbox-label">
+                                    <input type="checkbox" id="autoCheckUpdates" checked>
+                                    التحقق التلقائي من التحديثات عند بدء التطبيق
+                                </label>
+                            </div>
+                            <div id="updateNotes" class="update-notes" style="display: none;">
+                                <h4>ملاحظات الإصدار:</h4>
+                                <div id="releaseNotes"></div>
+                            </div>
+                        </div>
+                    </fieldset>
+                    
+                    <fieldset class="settings-section full-width">
+                        <legend>💾 النسخ الاحتياطي</legend>
+                        <div class="backup-section">
+                            <div class="backup-actions">
+                                <button type="button" id="exportBackupBtn" class="backup-btn export">
+                                    📥 تصدير نسخة احتياطية
+                                </button>
+                                <button type="button" id="importBackupBtn" class="backup-btn import">
+                                    📤 استيراد نسخة احتياطية
+                                </button>
+                                <input type="file" id="importFile" accept=".csv" style="display: none;" />
+                            </div>
+                            <p class="help-text">النسخ الاحتياطي يحفظ جميع المعاملات والديون والإعدادات</p>
+                        </div>
+                    </fieldset>
+                </div>
+                <div class="modal-actions">
+                    <button type="submit" class="primary">حفظ</button>
+                    <button type="button" data-close="settingsModal">إلغاء</button>
+                </div>
+            </form>
+        </div>
+    </div>
+
+    <!-- Toast Notification Container -->
+    <div id="toastContainer"></div>
+    
+    <!-- Custom Alert Modal -->
+    <div id="customAlertModal" class="modal hidden">
+        <div class="modal-content alert-modal">
+            <span class="close" data-close="customAlertModal">&times;</span>
+            <div class="alert-icon warning">⚠️</div>
+            <h3 id="alertTitle">تحذير</h3>
+            <div id="alertMessage"></div>
+            <div class="modal-actions">
+                <button id="alertConfirmBtn" class="primary">متابعة</button>
+                <button id="alertCancelBtn" data-close="customAlertModal">إلغاء</button>
+            </div>
+        </div>
+    </div>
+
+    <script src="js/config.js"></script>
+    <script src="js/data.js"></script>
+    <script src="js/update.js"></script>
+    <script src="js/reports.js"></script>
+    <script src="js/ui.js"></script>
+    <script src="js/main.js"></script>
+</body>
+</html>
